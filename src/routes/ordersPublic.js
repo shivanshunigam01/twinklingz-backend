@@ -11,6 +11,8 @@ import { isCloudinaryUrl, normalizeProductImages } from "../lib/productImages.js
 import { requireCustomer } from "../middleware/customerAuth.js";
 import { isAllowedCustomerEmail } from "../utils/customerEmail.js";
 import { applyDiwaliUnitPrice } from "../lib/promotions.js";
+import { CustomerUser } from "../models/CustomerUser.js";
+import { persistCustomerCheckoutDetails } from "../lib/customerCheckoutProfile.js";
 
 const router = Router();
 
@@ -105,6 +107,12 @@ router.post(
       paymentMethod: paymentMethod || "razorpay",
       paymentStatus: "pending",
     });
+
+    const profilePatch = await persistCustomerCheckoutDetails(req.customer.id, {
+      customer,
+      shippingAddress,
+    });
+    await CustomerUser.findByIdAndUpdate(req.customer.id, { $set: profilePatch });
 
     res.status(201).json({
       order: {

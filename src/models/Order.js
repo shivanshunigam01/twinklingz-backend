@@ -25,6 +25,7 @@ const orderSchema = new mongoose.Schema(
     shippingAddress: {
       address: { type: String, required: true },
       landmark: String,
+      locality: String,
       city: { type: String, required: true },
       state: { type: String, required: true },
       pinCode: { type: String, required: true },

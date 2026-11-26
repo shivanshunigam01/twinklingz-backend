@@ -6,6 +6,7 @@ import { CustomerUser } from "../models/CustomerUser.js";
 import { asyncHandler } from "../middleware/errorHandler.js";
 import { requireCustomer } from "../middleware/customerAuth.js";
 import { isAllowedCustomerEmail } from "../utils/customerEmail.js";
+import { buildCustomerCheckoutPayload } from "../lib/customerCheckoutProfile.js";
 
 const router = Router();
 
@@ -39,10 +40,8 @@ router.post(
     const passwordHash = await bcrypt.hash(password, 10);
     const user = await CustomerUser.create({ email, passwordHash, name: name.trim() });
     const token = signCustomerToken(user);
-    res.status(201).json({
-      token,
-      customer: { id: user._id, email: user.email, name: user.name },
-    });
+    const customer = await buildCustomerCheckoutPayload(user);
+    res.status(201).json({ token, customer });
   }),
 );
 
@@ -65,10 +64,8 @@ router.post(
       return res.status(401).json({ error: "Invalid email or password" });
     }
     const token = signCustomerToken(user);
-    res.json({
-      token,
-      customer: { id: user._id, email: user.email, name: user.name },
-    });
+    const customer = await buildCustomerCheckoutPayload(user);
+    res.json({ token, customer });
   }),
 );
 
@@ -78,7 +75,8 @@ router.get(
   asyncHandler(async (req, res) => {
     const user = await CustomerUser.findById(req.customer.id).select("-passwordHash");
     if (!user) return res.status(404).json({ error: "Account not found" });
-    res.json({ customer: { id: user._id, email: user.email, name: user.name } });
+    const customer = await buildCustomerCheckoutPayload(user);
+    res.json({ customer });
   }),
 );
 
