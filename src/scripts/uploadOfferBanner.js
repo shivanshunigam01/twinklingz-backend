@@ -27,7 +27,7 @@ if (!isCloudinaryConfigured()) {
 const buffer = fs.readFileSync(filePath);
 await connectDb();
 const result = await uploadBufferToCloudinary(buffer, filePath, {
-  publicId: mobile ? "marketing/diwali-offer-banner-mobile" : "marketing/diwali-offer-banner",
+  publicId: mobile ? "marketing/offer-banner-mobile" : "marketing/offer-banner-desktop",
 });
 const settings = await getOrCreateSiteSettings();
 if (mobile) {

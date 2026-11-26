@@ -6,8 +6,9 @@ import morgan from "morgan";
 import { connectDb } from "./config/db.js";
 import { configureCloudinary } from "./config/cloudinary.js";
 import { isRazorpayConfigured, razorpayKeyHint } from "./config/razorpay.js";
+import { createRazorpayOrder } from "./utils/razorpayPayment.js";
 import { requireAdmin } from "./middleware/auth.js";
-import { errorHandler } from "./middleware/errorHandler.js";
+import { asyncHandler, errorHandler } from "./middleware/errorHandler.js";
 
 import authRoutes from "./routes/auth.js";
 import customerAuth from "./routes/customerAuth.js";
@@ -76,13 +77,33 @@ app.get("/api/health", (_req, res) => {
   res.json(healthPayload());
 });
 
-app.get("/api/health/payments", (_req, res) => {
-  res.json({
-    ok: true,
-    razorpayConfigured: isRazorpayConfigured(),
-    razorpay: razorpayKeyHint(),
-  });
-});
+app.get(
+  "/api/health/payments",
+  asyncHandler(async (_req, res) => {
+    const razorpayConfigured = isRazorpayConfigured();
+    let canCreateRazorpayOrder = false;
+    let razorpayError = null;
+    if (razorpayConfigured) {
+      try {
+        await createRazorpayOrder({
+          amount: 100,
+          currency: "INR",
+          receipt: `health${Date.now()}`.slice(0, 40),
+        });
+        canCreateRazorpayOrder = true;
+      } catch (err) {
+        razorpayError = err instanceof Error ? err.message : String(err);
+      }
+    }
+    res.json({
+      ok: razorpayConfigured && canCreateRazorpayOrder,
+      razorpayConfigured,
+      canCreateRazorpayOrder,
+      razorpayError,
+      razorpay: razorpayKeyHint(),
+    });
+  }),
+);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/customer", customerAuth);
