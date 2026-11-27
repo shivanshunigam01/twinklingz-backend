@@ -57,5 +57,6 @@ const orderSchema = new mongoose.Schema(
 
 orderSchema.index({ createdAt: -1 });
 orderSchema.index({ paymentStatus: 1 });
+orderSchema.index({ customerUserId: 1, createdAt: -1 });
 
 export const Order = mongoose.models.Order || mongoose.model("Order", orderSchema);

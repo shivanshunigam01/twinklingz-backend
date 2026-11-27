@@ -6,6 +6,7 @@ import morgan from "morgan";
 import { connectDb } from "./config/db.js";
 import { configureCloudinary } from "./config/cloudinary.js";
 import { isRazorpayConfigured, razorpayKeyHint } from "./config/razorpay.js";
+import { isDevOneRupeePricing } from "./lib/devPricing.js";
 import { createRazorpayOrder } from "./utils/razorpayPayment.js";
 import { requireAdmin } from "./middleware/auth.js";
 import { asyncHandler, errorHandler } from "./middleware/errorHandler.js";
@@ -133,6 +134,9 @@ app.use(errorHandler);
 
 app.listen(port, "0.0.0.0", () => {
   console.log(`[api] Twinklingz backend listening on http://0.0.0.0:${port}`);
+  if (isDevOneRupeePricing()) {
+    console.warn("[api] DEV_ONE_RUPEE_CHECKOUT=true — all product API prices and orders use ₹1 per item");
+  }
 });
 
 connectDb().catch((err) => {

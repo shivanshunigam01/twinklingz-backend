@@ -13,8 +13,36 @@ import { isAllowedCustomerEmail } from "../utils/customerEmail.js";
 import { applyDiwaliUnitPrice } from "../lib/promotions.js";
 import { CustomerUser } from "../models/CustomerUser.js";
 import { persistCustomerCheckoutDetails } from "../lib/customerCheckoutProfile.js";
+import { enrichOrdersWithImages } from "../lib/enrichOrderItems.js";
 
 const router = Router();
+
+function escapeRegex(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function toCustomerOrderListItem(order) {
+  const items = order.items || [];
+  const itemCount = items.reduce((n, line) => n + (line.quantity || 0), 0);
+  return {
+    id: order._id?.toString(),
+    orderNumber: order.orderNumber,
+    createdAt: order.createdAt,
+    total: order.total,
+    currency: order.currency || "INR",
+    paymentStatus: order.paymentStatus,
+    fulfillmentStatus: order.fulfillmentStatus,
+    trackingNote: order.trackingNote || "",
+    itemCount,
+    previewImage: items[0]?.image || "",
+    items: items.map((line) => ({
+      name: line.name,
+      quantity: line.quantity,
+      unitPrice: line.unitPrice,
+      image: line.image || "",
+    })),
+  };
+}
 
 router.post(
   "/",
@@ -123,6 +151,32 @@ router.post(
         paymentStatus: order.paymentStatus,
       },
     });
+  }),
+);
+
+router.get(
+  "/mine",
+  requireCustomer,
+  asyncHandler(async (req, res) => {
+    const customerId = req.customer.id;
+    const email = String(req.customer.email || "").trim().toLowerCase();
+    const emailPattern = new RegExp(`^${escapeRegex(email)}$`, "i");
+    const orders = await Order.find({
+      $or: [
+        { customerUserId: customerId },
+        {
+          $and: [
+            { $or: [{ customerUserId: null }, { customerUserId: { $exists: false } }] },
+            { "customer.email": emailPattern },
+          ],
+        },
+      ],
+    })
+      .sort({ createdAt: -1 })
+      .limit(50);
+
+    const enriched = await enrichOrdersWithImages(orders);
+    res.json({ orders: enriched.map(toCustomerOrderListItem) });
   }),
 );
 
