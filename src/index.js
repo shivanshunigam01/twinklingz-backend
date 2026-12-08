@@ -1,4 +1,6 @@
-import "dotenv/config";
+import dotenv from "dotenv";
+import path from "path";
+import { fileURLToPath } from "url";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -10,6 +12,10 @@ import { isDevOneRupeePricing } from "./lib/devPricing.js";
 import { createRazorpayOrder } from "./utils/razorpayPayment.js";
 import { requireAdmin } from "./middleware/auth.js";
 import { asyncHandler, errorHandler } from "./middleware/errorHandler.js";
+
+// Always prefer backend/.env over stale PM2/shell env (common VPS cause of bad Razorpay keys).
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.join(__dirname, "../.env"), override: true });
 
 import authRoutes from "./routes/auth.js";
 import customerAuth from "./routes/customerAuth.js";
@@ -134,6 +140,12 @@ app.use(errorHandler);
 
 app.listen(port, "0.0.0.0", () => {
   console.log(`[api] Twinklingz backend listening on http://0.0.0.0:${port}`);
+  const rp = razorpayKeyHint();
+  if (rp) {
+    console.log(`[api] Razorpay keys loaded (${rp.mode}, ${rp.keyIdPrefix}…)`);
+  } else {
+    console.warn("[api] Razorpay NOT configured — set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in .env");
+  }
   if (isDevOneRupeePricing()) {
     console.warn("[api] DEV_ONE_RUPEE_CHECKOUT=true — all product API prices and orders use ₹1 per item");
   }

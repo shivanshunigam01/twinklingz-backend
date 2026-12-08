@@ -50,7 +50,13 @@ export function createRazorpayClient() {
 /** Safe hint for logs / health (never expose secret). */
 export function razorpayKeyHint() {
   const id = getRazorpayKeyId();
+  const secret = getRazorpayKeySecret();
   if (!id) return null;
   const mode = id.startsWith("rzp_live_") ? "live" : id.startsWith("rzp_test_") ? "test" : "unknown";
-  return { mode, keyIdPrefix: id.slice(0, 16) };
+  return {
+    mode,
+    keyIdPrefix: id.slice(0, 16),
+    secretConfigured: Boolean(secret),
+    secretLength: secret ? secret.length : 0,
+  };
 }
