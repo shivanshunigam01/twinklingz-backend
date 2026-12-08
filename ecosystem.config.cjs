@@ -16,11 +16,13 @@ module.exports = {
       script: "src/index.js",
       interpreter: "node",
       instances: 1,
+      exec_mode: "fork",
       autorestart: true,
       max_memory_restart: "400M",
       env: {
         NODE_ENV: "production",
-        PORT: port,
+        // Must match nginx proxy_pass (this VPS uses 5010 — port 5000 is other apps)
+        PORT: String(port),
         RAZORPAY_KEY_ID: process.env.RAZORPAY_KEY_ID || "",
         RAZORPAY_KEY_SECRET: process.env.RAZORPAY_KEY_SECRET || process.env.RAZORPAY_SECRET || "",
         MONGODB_URI: process.env.MONGODB_URI || "",
