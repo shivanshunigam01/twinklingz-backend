@@ -2,7 +2,7 @@ import { DEV_ONE_RUPEE_UNIT, isDevOneRupeePricing } from "./devPricing.js";
 
 /** Site-wide sale — keep in sync with storefront `src/lib/promotions.ts`. */
 export const DIWALI_SALE = {
-  active: false,
+  active: true,
   percentOff: 25,
   code: "DIWALI25",
   label: "Diwali Festive Sale",
