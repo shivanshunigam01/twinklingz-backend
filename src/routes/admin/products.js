@@ -46,11 +46,71 @@ router.get(
   "/",
   asyncHandler(async (req, res) => {
     const q = String(req.query.q || "").trim();
-    const filter = q
-      ? { $or: [{ name: new RegExp(q, "i") }, { sku: new RegExp(q, "i") }, { slug: new RegExp(q, "i") }] }
-      : {};
-    const products = await Product.find(filter).sort({ updatedAt: -1 });
-    res.json({ products });
+    const category = String(req.query.category || "").trim();
+    const filter = {};
+
+    if (q) {
+      filter.$or = [
+        { name: new RegExp(q, "i") },
+        { sku: new RegExp(q, "i") },
+        { slug: new RegExp(q, "i") },
+      ];
+    }
+    if (category) {
+      filter.category = category;
+    }
+
+    const priceMin = Number.parseFloat(String(req.query.priceMin ?? ""));
+    const priceMax = Number.parseFloat(String(req.query.priceMax ?? ""));
+    if (Number.isFinite(priceMin) || Number.isFinite(priceMax)) {
+      filter.price = {};
+      if (Number.isFinite(priceMin) && priceMin >= 0) filter.price.$gte = priceMin;
+      if (Number.isFinite(priceMax) && priceMax >= 0) filter.price.$lte = priceMax;
+      if (!Object.keys(filter.price).length) delete filter.price;
+    }
+
+    const sortKey = String(req.query.sort || "newest").trim().toLowerCase();
+    const sortMap = {
+      newest: { updatedAt: -1 },
+      oldest: { updatedAt: 1 },
+      price_asc: { price: 1, updatedAt: -1 },
+      price_desc: { price: -1, updatedAt: -1 },
+      name_asc: { name: 1 },
+      name_desc: { name: -1 },
+    };
+    const sort = sortMap[sortKey] || sortMap.newest;
+
+    const DEFAULT_LIMIT = 10;
+    const MAX_LIMIT = 100;
+    const page = Math.max(1, Number.parseInt(String(req.query.page || "1"), 10) || 1);
+    const requestedLimit = Number.parseInt(String(req.query.limit || String(DEFAULT_LIMIT)), 10);
+    const limit = Math.min(MAX_LIMIT, Math.max(1, Number.isFinite(requestedLimit) ? requestedLimit : DEFAULT_LIMIT));
+    const skip = (page - 1) * limit;
+
+    const [total, products] = await Promise.all([
+      Product.countDocuments(filter),
+      Product.find(filter).sort(sort).skip(skip).limit(limit),
+    ]);
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    res.json({
+      products,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+      filters: {
+        q,
+        category,
+        priceMin: Number.isFinite(priceMin) ? priceMin : null,
+        priceMax: Number.isFinite(priceMax) ? priceMax : null,
+        sort: sortMap[sortKey] ? sortKey : "newest",
+      },
+    });
   }),
 );
 

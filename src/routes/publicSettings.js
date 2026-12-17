@@ -22,6 +22,7 @@ router.get(
         offerBannerImageMobile: settings.offerBannerImageMobile || "",
         heroVideoDesktop: settings.heroVideoDesktop || "",
         heroVideoMobile: settings.heroVideoMobile || "",
+        siteDiscountPercent: Number(settings.siteDiscountPercent) || 0,
       },
     });
   }),

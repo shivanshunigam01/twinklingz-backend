@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { Product } from "../models/Product.js";
 import { asyncHandler } from "../middleware/errorHandler.js";
-import { publicPriceFields } from "../lib/promotions.js";
+import { getSiteDiscountPercent, publicPriceFields } from "../lib/promotions.js";
 
 const router = Router();
 
@@ -40,9 +40,9 @@ function escapeXml(value) {
     .replace(/'/g, "&apos;");
 }
 
-function formatProductLine(doc) {
+function formatProductLine(doc, percentOff) {
   const p = doc.toObject ? doc.toObject() : doc;
-  const pricing = publicPriceFields(p.price, p.mrp);
+  const pricing = publicPriceFields(p.price, p.mrp, percentOff);
   const url = `${SITE_ORIGIN}/products/${p.slug}`;
   const desc = (p.description || "").replace(/\s+/g, " ").trim().slice(0, 240);
   return `- [${p.name}](${url}): ₹${pricing.price}${desc ? ` — ${desc}` : ""}`;
@@ -51,10 +51,13 @@ function formatProductLine(doc) {
 router.get(
   "/llms.txt",
   asyncHandler(async (_req, res) => {
-    const products = await Product.find({ published: true })
-      .sort({ featured: -1, createdAt: -1 })
-      .select("name slug description price mrp category")
-      .limit(120);
+    const [percentOff, products] = await Promise.all([
+      getSiteDiscountPercent(),
+      Product.find({ published: true })
+        .sort({ featured: -1, createdAt: -1 })
+        .select("name slug description price mrp category")
+        .limit(120),
+    ]);
 
     const lines = [
       "# Twinklingz by Priya Kaur",
@@ -73,7 +76,7 @@ router.get(
       `- Sitemap: ${SITE_ORIGIN}/sitemap.xml`,
       "",
       "## Products (sample)",
-      ...products.map(formatProductLine),
+      ...products.map((p) => formatProductLine(p, percentOff)),
       products.length >= 120 ? "\n(Full list in JSON at /api/products)" : "",
       "",
     ].filter(Boolean);

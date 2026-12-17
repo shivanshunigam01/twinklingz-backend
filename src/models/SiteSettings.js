@@ -30,6 +30,8 @@ const defaultSettings = {
   offerBannerImageMobile: "",
   heroVideoDesktop: "",
   heroVideoMobile: "",
+  /** Site-wide discount % applied to every product (0 = off). */
+  siteDiscountPercent: 0,
 };
 
 const siteSettingsSchema = new mongoose.Schema(
@@ -65,6 +67,8 @@ const siteSettingsSchema = new mongoose.Schema(
     /** Cloudinary MP4 URLs for homepage hero background video. */
     heroVideoDesktop: { type: String, default: "" },
     heroVideoMobile: { type: String, default: "" },
+    /** Site-wide discount percent (0–100). Applied on storefront + checkout; DB catalog prices stay unchanged. */
+    siteDiscountPercent: { type: Number, default: 0, min: 0, max: 100 },
   },
   { timestamps: true },
 );

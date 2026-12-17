@@ -10,7 +10,7 @@ import { markOrderPaid } from "../lib/markOrderPaid.js";
 import { isCloudinaryUrl, normalizeProductImages } from "../lib/productImages.js";
 import { requireCustomer } from "../middleware/customerAuth.js";
 import { isAllowedCustomerEmail } from "../utils/customerEmail.js";
-import { applyDiwaliUnitPrice } from "../lib/promotions.js";
+import { applySiteUnitPrice, getSiteDiscountPercent } from "../lib/promotions.js";
 import { CustomerUser } from "../models/CustomerUser.js";
 import { persistCustomerCheckoutDetails } from "../lib/customerCheckoutProfile.js";
 import { enrichOrdersWithImages } from "../lib/enrichOrderItems.js";
@@ -71,6 +71,7 @@ router.post(
 
     const lineItems = [];
     let subtotal = 0;
+    const percentOff = await getSiteDiscountPercent();
     for (const item of items) {
       const product = item.productId
         ? await Product.findById(item.productId)
@@ -80,7 +81,7 @@ router.post(
       const qty = Math.max(1, Number(item.quantity) || 1);
 
       if (product && product.published) {
-        const unitPrice = applyDiwaliUnitPrice(product.price);
+        const unitPrice = applySiteUnitPrice(product.price, percentOff);
         const imgs = normalizeProductImages(product);
         subtotal += unitPrice * qty;
         lineItems.push({

@@ -4,6 +4,7 @@ import { getOrCreateSiteSettings } from "../../models/SiteSettings.js";
 import { asyncHandler } from "../../middleware/errorHandler.js";
 import { isCloudinaryConfigured } from "../../config/cloudinary.js";
 import { uploadBufferToCloudinary } from "../../lib/cloudinaryUpload.js";
+import { clampDiscountPercent } from "../../lib/promotions.js";
 
 const router = Router();
 const uploadImage = multer({
@@ -40,9 +41,13 @@ router.put(
       "offerBannerImageMobile",
       "heroVideoDesktop",
       "heroVideoMobile",
+      "siteDiscountPercent",
     ];
     for (const key of allowedRoots) {
       if (req.body[key] !== undefined) settings[key] = req.body[key];
+    }
+    if (req.body.siteDiscountPercent !== undefined) {
+      settings.siteDiscountPercent = clampDiscountPercent(req.body.siteDiscountPercent);
     }
     await settings.save();
     res.json({ settings });
